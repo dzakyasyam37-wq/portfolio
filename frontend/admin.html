@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="widht=device-width, initial-scale=1.0">
+        <title>root@admin</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <style>
+            body { font-family:'Courier New', monospace; }
+            input, select, textarea {
+                background:#000; border: 1px solid #0f3; color:#0f6; padding: 6px 10px; width: 100%;
+            }
+            input:focus, textarea:focus, select:focus { outline: 1px solid #0ff; }
+        </style>
+    </head>
+    <body class="bg-black text-green-400 min-h-screen p-6">
+
+        <div id="login-view" class="max-w-sm mx-auto mt-20 space-y-3">
+            <h1 class="text-cyan-400 text-xl">// Acces terminal //</h1>
+            <input id="username" placeholder="username" autocomplete="username">
+            <input id="password" type="password" placeholder="password" autocomplete="current-password">
+            <button onclick="login()" class="w-full border border-green-400 py-2 hover:border-green-400 hover:text-black">
+                [LOGIN]
+            </button>
+            <P id="login-error" class="text-red-500 text-sm"></P>
+        </div>
+
+        <div id="dash-view" class="hidden max-w-3xl mx-auto space-y-8">
+            <div class="flex justify-between border-b border-green-800 pb-2">
+                <span class="text-cyan-400">// PANEL <span id="who"></span></span>
+                <button onclick="logout()" class="text-red-500 hover:underline">[LOGOUT]</button>
+            </div>
+            <section class="space-y-2">
+                <h2 class="text-cyan-400">## BIO</h2>
+                <input id="bio-name" placeholder="name">
+                <input id="bio-role" placeholder="role">
+                <input id="bio-tagline" placeholder="tagline">
+                <textarea id="bio-desc" placeholder="description" rows="2"></textarea>
+                <button onclick="saveBio()" class="border border-green-400 px-4 py-1 hover:bg-green-400 hover:text-black">save bio</button>
+            </section>
+
+            <section class="space-y-2">
+                <h2 class="text-cyan-400">## SKILLS</h2>
+                <div class="flex gap-2">
+                    <input id="sk-name" placeholder="name">
+                    <input id="sk-cat" placeholder="category">
+                    <input id="sk-lvl" type="number" placeholder="level" min="0" max="100" class="w-24">
+                </div>
+                <button onclick="Saveskill()" class="border border-green-400 px-4 py-1 hover:bg-green-400 hover:text-black">
+                    <span id="sk-btn">add skill</span>
+                </button>
+                <div id="sk-list" class="space-y-1 pt-2"></div>
+            </section>
+
+            <section class="space-y-2">
+                <h2 class="text-cyan-400">## PROJECTS</h2>
+                <input id="pr-title" placeholder="title">
+                <input id="pr-tech" placeholder="tech stack (cth:pyhton, docker)">
+                <textarea id="pr-desc" placeholder="description" rows="2"></textarea>
+                <input type="file" id="pr-file" accept="image/*">
+                <span id="pr-img-status" class="text-xs text-green-600"></span>
+                <input type="hidden" id="pr-img">
+                <label class="flex items-center gap-2 text-sm"><input id="pr-feat" type="checkbox" class="w-auto">featured</label>
+                <button id="pr-btn" onclick="addproject()" class="border border-green-400 px-4 py-1 hover:bg-green-400 hover:text-black">add project</button>
+                <div id="pr-list" class="space-y-1 pt-2"></div>
+            </section>
+
+            <!-- CONTACTS -->
+            
+            <section class="space-y-2">
+                <h2 class="text-cyan-400">## CONTACTS</h2>
+                <div class="flex gap-2">
+                    <input id="ct-platform" placeholder="platform (cth: GitHub)">
+                    <input id="ct-handle" placeholder="handle/label (cth: @eko)">
+                </div>
+                <input id="ct-url" placeholder="url (https://...)">
+                <button onclick="addContacts()" class="border border-green-400 px-4 py-1 hover:bg-green-400 hover:text-black">add contact</button>
+                <div id="ct-list" class="space-y-1 pt-2"></div>
+            </section>
+ 
+                            <!-- ACHIEVEMENTS -->
+            <section class="space-y-2">
+                <h2 class="text-cyan-400">## ACHIEVEMENTS</h2>
+                <div class="flex gap-2">
+                    <input id="ac-title" placeholder="judul">
+                    <input id="ac-date" placeholder="tahun (cth: 2024)" class="w-40">
+                </div>
+                <textarea id="ac-desc" placeholder="description" rows="2"></textarea>
+                <button onclick="addAchievement()" class="border border-green-400 px-4 py-1 hover:bg-green-400 hover:text-black">add achievement</button>
+                <div id="ac-list" class="space-y-1 pt-2"></div>
+            </section>
+ 
+            <!-- CERTIFICATIONS -->
+            <section class="space-y-2">
+                <h2 class="text-cyan-400">## CERTIFICATIONS</h2>
+                <div class="flex gap-2">
+                    <input id="cf-title" placeholder="judul sertifikat">
+                    <input id="cf-issuer" placeholder="penerbit (cth: Cisco)">
+                    <input id="cf-date" placeholder="tahun" class="w-32">
+                </div>
+                <input id="cf-url" placeholder="url verifikasi (opsional)">
+                <button onclick="addCertifications()" class="border border-green-400 px-4 py-1 hover:bg-green-400 hover:text-black">add certifications</button>
+                <div id="cf-list" class="space-y-1 pt-2"></div>
+            </section>
+
+        </div>
+    <script>
+      const $ = id => document.getElementById(id);   // pintasan kecil
+ 
+        // ---------- CONTACTS ----------
+      async function loadContacts(){
+        const rows = await (await fetch(API + "/api/contacts")).json();
+        console.log("data dari server: ", rows);
+        const dataArray = Array.isArray(rows) ? rows : (rows.data || []);
+        const container = document.getElementById("ct-list")
+        if (dataArray.length === 0){
+            return;
+        }
+        $("ct-list").innerHTML = dataArray.map(c => `
+            <div class="flex justify-between border border-green-900 px-2 py-1">
+                <span>[${c.platform}] ${c.handle||""} — <span class="text-green-700">${c.url}</span></span>
+                <button onclick="delContacts(${c.id})" class="text-red-500">del</button>
+            </div>`).join("");
+      }
+      async function addContacts(){
+        await authFetch("/api/contacts", { method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ platform:$("ct-platform").value, handle:$("ct-handle").value, url:$("ct-url").value }) });
+        $("ct-platform").value = $("ct-handle").value = $("ct-url").value = "";
+        loadContacts();
+      }
+      async function delContacts(id){
+        if(!confirm("hapus contacts?")) return;
+        await authFetch("/api/contacts/" + id, { method:"DELETE" }); loadContacts();
+      }
+        
+        // ---------- ACHIEVEMENTS ----------
+      async function loadAchievements(){
+        const rows = await (await fetch(API + "/api/achievements")).json();
+        $("ac-list").innerHTML = rows.map(a => `
+            <div class="flex justify-between border border-green-900 px-2 py-1">
+                <span>★ ${a.title} <span class="text-green-700">// ${a.data_text||""}</span></span>
+                <button onclick="delAchievement(${a.id})" class="text-red-500">del</button>
+            </div>`).join("");
+      }
+      async function addAchievement(){
+        await authFetch("/api/achievements", { method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ title:$("ac-title").value, description:$("ac-desc").value, data_text:$("ac-date").value }) });
+        $("ac-title").value = $("ac-desc").value = $("ac-date").value = "";
+        loadAchievements();
+      }
+      async function delAchievement(id){
+        if(!confirm("hapus achievement?")) return;
+        await authFetch("/api/achievements/" + id, { method:"DELETE" }); loadAchievements();
+      }
+        
+        // ---------- CERTIFICATIONS ----------
+      async function loadCertifications(){
+        const rows = await (await fetch(API + "/api/certifications")).json();
+        $("cf-list").innerHTML = rows.map(c => `
+            <div class="flex justify-between border border-green-900 px-2 py-1">
+                <span>${c.title} <span class="text-green-700">// ${c.issuer||""} ${c.data_text||""}</span></span>
+                <button onclick="delCertifications(${c.id})" class="text-red-500">del</button>
+            </div>`).join("");
+      }
+      async function addCertifications(){
+        await authFetch("/api/certifications", { method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ title:$("cf-title").value, issuer:$("cf-issuer").value,
+                                data_text:$("cf-date").value, url:$("cf-url").value }) });
+        $("cf-title").value = $("cf-issuer").value = $("cf-date").value = $("cf-url").value = "";
+        loadCertifications();
+      }
+      async function delCertifications(id){
+        if(!confirm("hapus certifications?")) return;
+        await authFetch("/api/certifications/" + id, { method:"DELETE" }); loadCertifications();
+      }
+      const API = "";
+      let token = localStorage.getItem("token");
+      let editSkillId = null;
+      let editProjectId = null;
+      
+      async function authFetch(path, opts = {}) {
+        const isFormData = opts.body instanceof FormData;
+        opts.headers = { ...(opts.headers||{}), "Authorization": "Bearer " + token};
+        if (!isFormData) {
+            opts.headers["Content-Type"] = "application/json";
+        }
+        const res = await fetch(API + path, opts);
+        if (res.status == 401) {logout(); throw new Error("kesempatannya abiss, login ulang yaa");}
+        return res;
+      }
+
+      async function login(){
+        const res = await fetch(API + "/api/login", {
+            method: "POST",
+            headers: {"Content-Type" : "application/json"},
+            body: JSON.stringify({
+                username: document.getElementById("username").value,
+                password: document.getElementById("password").value
+            })
+        });
+        if (!res.ok) {document.getElementById("login-error").textContent = "// ACCESS DENIED"; return; }
+        const data = await res.json();
+        token = data.token;
+        localStorage.setItem("token", token);
+        showDashboard(data.username);
+      }
+
+      async function logout() {
+        if (token) await fetch(API + "/api/logout", {
+            method: "POST", headers: {"Authorization": "Bearer " + token}
+        });
+        token = null; localStorage.removeItem("token");
+        document.getElementById("login-view").classList.remove("hidden");
+        document.getElementById("dash-view").classList.add("hidden");
+      }
+
+      function showDashboard(username){
+        document.getElementById("login-view").classList.add("hidden");
+        document.getElementById("dash-view").classList.remove("hidden");
+        document.getElementById("who").textContent = username || "";
+        loadBio(); loadSkills(); loadProject(); loadContacts(); loadAchievements(); loadCertifications();
+      }
+
+      async function loadBio() {
+        const res = await fetch(API + "/api/bio");
+        if (!res.ok) return;
+        const b = await res.json();
+        document.getElementById("bio-name").value = b.name || ""; 
+        document.getElementById("bio-role").value = b.role || "";
+        document.getElementById("bio-tagline").value = b.tagline || ""; 
+        document.getElementById("bio-desc").value = b.description || "";
+      }
+      async function saveBio() {
+        await authFetch("/api/bio", {
+            method: "PUT", headers:{ "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: document.getElementById("bio-name").value, 
+                role: document.getElementById("bio-role").value,
+                tagline: document.getElementById("bio-tagline").value, 
+                description: document.getElementById("bio-desc").value
+            })
+        });
+        alert("bio tersimpan");
+      }
+
+      async function loadSkills() {
+        const rows = await (await fetch(API + "/api/skills")).json();
+        document.getElementById("sk-list").innerHTML = rows.map(s => `
+        <div class="flex justify-between borde border-green-900 px-2 py-1">
+            <span>[${s.category}] ${s.name} - ${s.level}%</span>
+            <span>
+                <button onclick='editSkill(${JSON.stringify(s)})' class="text-cyan-400">edit</button>
+                <button onclick="delSkill(${s.id})" class="text-red-500 ml-2">del</button>
+            </span>
+        </div>`).join("");
+      } 
+
+      async function Saveskill() {
+        const payload = {
+            name: String(document.getElementById("sk-name").value),
+            category: String(document.getElementById("sk-cat").value || "Misc"),
+            level: Number(document.getElementById("sk-lvl").value) || 50
+        };
+        const body = JSON.stringify(payload);
+        const opts = {headers: {"Content-Type":"application/json" }, body};
+        if (editSkillId === null) {
+            await authFetch("/api/skills", {method: "POST", ...opts});
+        } else {
+            await authFetch("/api/skills/" + editSkillId, {method:"PUT", ...opts});
+            editSkillId = null;
+            document.getElementById("sk-btn").textContent = "add skill";    
+        }
+        document.getElementById("sk-name").value = "";
+        document.getElementById("sk-cat").value = "";
+        document.getElementById("sk-lvl").value = "";
+        loadSkills();
+      }
+      function editSkill(s){
+        document.getElementById("sk-name").value = s.name; 
+        document.getElementById("sk-cat").value = s.category; 
+        document.getElementById("sk-lvl").value = s.level;
+        editSkillId = s.id; 
+        document.getElementById("sk-btn").textContent = "update skill";
+      }
+      async function delSkill(id){
+        if (!confirm("hapus skill?")) return;
+        await authFetch("/api/skills/" + id, {method:"DELETE"});
+        loadSkills();
+      }
+
+      async function loadProject(){
+        const rows = await (await fetch(API + "/api/projects")).json();
+        document.getElementById("pr-list").innerHTML = rows.map(p => `
+        <div class="flex justify-between border border-green-900 px-2 py-1">
+            <span>${p.featured ? "*": ""}${p.title} <span class="text-green-700">(${p.tech_stack||""})</span></span>
+            <button onclick='editProject(${JSON.stringify(p).replace(/"/g, "&quot;")})' class="text-cyan-400">del</button>
+            <button onclick="delProject(${p.id})" class="text-red-500">del</button>
+            
+        </div>`).join("");
+      }
+      async function addproject(){
+        await authFetch("/api/projects", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({
+                title: document.getElementById("pr-title").value, 
+                tech_stack: document.getElementById("pr-tech").value,
+                description: document.getElementById("pr-desc").value,
+                image_url: document.getElementById("pr-img").value,
+                featured: document.getElementById("pr-feat").checked
+            })
+        });
+        document.getElementById("pr-title").value = ""; 
+        document.getElementById("pr-tech").value = ""; 
+        document.getElementById("pr-desc").value = ""; 
+        document.getElementById("pr-feat").checked = false;
+        loadProject();
+      }
+      async function delProject(id) {
+        if (!confirm("hapus proyek?")) return;
+        await authFetch("/api/projects/" + id, {method:"DELETE"});
+        loadProject();
+      }
+      function editProject(p){
+        document.getElementById("pr-title").value = p.title || p.title || "";
+        document.getElementById("pr-tech").value = p.tech_stack || "";
+        document.getElementById("pr-desc").value = p.description || "";
+        document.getElementById("pr-feat").checked = (p.featured == 1 || p.featured === true);
+
+        editProjectId = p.id;
+        document.getElementById("pr-btn").textContent = "update project";
+      }
+
+      document.getElementById("pr-file").addEventListener("change", async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const status = document.getElementById("pr-img-status");
+        status.textContent = "// uploading....";
+
+        const fd = new FormData();
+        fd.append("file", f);
+
+        try {
+            const res = await authFetch("/api/upload", {method: "POST", body: fd});
+            const data = await res.json();
+            document.getElementById("pr-img").value = data.image_url;
+            status.textContent = "// okaay: " + data.image_url;
+        } catch (err) {
+            status.textContent = "// yahh upload gagal";
+        }
+      });
+
+      if (token) showDashboard();
+    </script>
+    </body>
+</html>

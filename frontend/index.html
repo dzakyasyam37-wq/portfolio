@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>root@portfolio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<header class="banner">
+    <div class=""banner-bg id="bannerBg">
+        <div class="banner-sun"></div>
+        <div class="banner-grid"></div>
+    </div>
+    <div class="banner-content" id="bannerContent">
+        <h1>&lt;/ASYAM&gt;;</h1>
+        <p>// portfolio</p>
+    </div>
+</header>
+<style>
+  #navbar {
+    transition: transform 0.3s ease-in-out;
+  }
+  #navbar.-translate-y-full {
+    transform: translateY(-100%);
+  }
+
+  #boot{
+    position:fixed ; inset:0; z-index:9999;
+    background: #000;; color:#39ff14; font-family:'courier new', monospace;
+    padding:8vh 6vw; overflow:hidden;
+    transition:opacity .8s ease;
+  }
+  #boot.hide{ opacity:0; }
+
+  #boot-screen{ font-size:clamp(13px,2.4vw,18px); line-height:1.9;
+    text-shadow:0 0 6px rgba(57,255,20,.5); }
+  .boot-line .ok{ color:#0a7; }
+  .boot-line.granted{ color:#00fff7; text-shadow:0 0 10px rgba(0,255,247,.8); }
+  #boot-cursor{ display:inline-block; background:#39ff14; 
+    width:.6em; height:1.05em; vertical-align:-2px; margin-left:2px;
+    animation:blink 1s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0;}}
+
+  #boot-hint{ position: absolute; bottom:4vh; left:6vw; color:#0a6; font-size:12px; opacity:.6; }
+
+
+  :root{ --neon:#39ff14; --cyan:#00fff7; --dark:#0a0a0a; }
+  body{ font-family:'Courier New',monospace; background:#0a0a0a; }
+  /* scanline dekoratif */
+  body::after{ content:""; position:fixed; inset:0; pointer-events:none; z-index:1;
+    background:repeating-linear-gradient(rgba(0,255,100,.03) 0 1px, transparent 1px 3px); }
+  .cursor::after{ content:"_"; animation:blink 1s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .banner{
+    position:relative; height:280px; overflow:hidden;
+    border-bottom:1px solid var(--neon);
+  }
+ 
+  /* Lapisan background — sengaja LEBIH TINGGI dari .banner (buffer),
+     supaya saat digeser tidak muncul celah kosong. Ini yg kita gerakkan. */
+  .banner-bg{
+    position:absolute; top:-40px; left:0; right:0; height:calc(100% + 120px);
+    background:
+      radial-gradient(ellipse at 50% 100%, rgba(0,255,247,.25), transparent 60%),
+      linear-gradient(180deg, #050510 0%, #0a0a1a 60%, #0a0a0a 100%);
+    will-change:transform;   /* beri tahu browser: elemen ini akan dianimasi */
+  }
+ 
+  /* Grid perspektif ala synthwave — "lantai" yg menjauh ke horizon */
+  .banner-grid{
+    position:absolute; left:-50%; right:-50%; bottom:0; height:70%;
+    background-image:
+      linear-gradient(var(--cyan) 1px, transparent 1px),
+      linear-gradient(90deg, var(--cyan) 1px, transparent 1px);
+    background-size:44px 44px;
+    transform:perspective(320px) rotateX(62deg);
+    transform-origin:bottom center;
+    opacity:.35;
+    mask-image:linear-gradient(180deg, transparent, #000 55%);
+    -webkit-mask-image:linear-gradient(180deg, transparent, #000 55%);
+  }
+ 
+  /* garis horizon yg menyala */
+  .banner-sun{
+    position:absolute; left:50%; top:42%; transform:translateX(-50%);
+    width:180px; height:180px; border-radius:50%;
+    background:radial-gradient(circle, rgba(57,255,20,.5), transparent 62%);
+    filter:blur(6px);
+  }
+ 
+  /* Teks di atas banner. Sedikit parallax berlawanan + fade saat scroll. */
+  .banner-content{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; z-index:2;
+    will-change:transform, opacity;
+  }
+  .banner-content h1{
+    font-size:34px; color:var(--cyan); letter-spacing:2px;
+    text-shadow:0 0 12px rgba(0,255,247,.7);
+  }
+  .banner-content p{ color:var(--neon); margin-top:6px; }
+ 
+  /* gradient tipis di dasar banner agar menyatu ke halaman hitam */
+  .banner::after{
+    content:""; position:absolute; left:0; right:0; bottom:0; height:80px;
+    background:linear-gradient(transparent, #0a0a0a); z-index:1; pointer-events:none;
+  }
+ 
+  /* ============ Profile card di bawah banner ============ */
+  .profile-card{
+    max-width:720px; margin:-40px auto 0; position:relative; z-index:3;
+    background:#0c0c0c; border:1px solid #14532d; border-radius:8px; padding:24px;
+  }
+  .avatar{
+    width:84px; height:84px; border-radius:50%; border:2px solid var(--cyan);
+    margin:-64px auto 0; background:#0a0a0a; display:flex;
+    align-items:center; justify-content:center; font-size:34px;
+    box-shadow:0 0 16px rgba(0,255,247,.4);
+  }
+
+  /* ============ MASCOT ============ */
+  #mascot{ position:fixed; right:16px; bottom:0; z-index:50; width:150px;
+    cursor:pointer; user-select:none; animation:float 3s ease-in-out infinite; }
+  @keyframes float{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-12px);} }
+  #mascot.excited{ animation:float 1.1s ease-in-out infinite; }
+
+  /* KUNCI anti-berantakan: semua gambar ditumpuk, hanya .active yang tampil */
+  #mascot img{ width:100%; position:absolute; bottom:0; left:0; opacity:0;
+    display:block; filter:drop-shadow(0 0 6px rgba(0,255,247,.45)); transition:opacity .3s; mix-blend-mode: screen; background: transparent;}
+  #mascot img.active{ opacity:1; position:relative; }
+
+  #bubble{ position:absolute; bottom:100%; right:10px; margin-bottom:6px;
+    min-width:150px; max-width:220px; background:var(--dark); border:1px solid var(--neon);
+    color:var(--neon); padding:8px 12px; font-size:12px; line-height:1.4;
+    box-shadow:0 0 12px rgba(57,255,20,.35); opacity:0; transform:translateY(6px);
+    transition:opacity .2s, transform .2s; pointer-events:none; white-space:pre-wrap; z-index:2; }
+  #bubble.show{ opacity:1; transform:translateY(0); }
+  #bubble::after{ content:""; position:absolute; top:100%; right:34px;
+    border:7px solid transparent; border-top-color:var(--neon); }
+
+  /* di layar kecil, kecilkan mascot biar tak menutupi konten */
+  @media (max-width:640px){ #mascot{ width:100px; right:8px; } }
+
+  .carousel{
+    display:flex; gap:26px; overflow-x:auto;
+    scroll-snap-type:x mandatory;            /* "magnet": snap ke kartu terdekat */
+    /* padding kiri-kanan = biar kartu paling ujung tetap bisa ke tengah */
+    padding:48px calc(50% - 140px);
+    scrollbar-width:none;                     /* sembunyikan scrollbar (Firefox) */
+  }
+  .carousel::-webkit-scrollbar{ display:none; } /* Chrome/Safari */
+ 
+  .card{
+    flex:0 0 280px; height:370px; scroll-snap-align:center;
+    perspective:1300px;                        /* memberi ruang 3D untuk flip */
+    cursor:pointer;
+    transition:transform .45s ease, filter .45s ease;
+    /* keadaan DEFAULT (bukan pusat): kecil + redup */
+    transform:scale(.8); filter:brightness(.4) saturate(.6);
+  }
+  /* keadaan AKTIF (di tengah): besar + terang. class ini dipasang oleh JS */
+  .card.is-active{ transform:scale(1); filter:brightness(1); z-index:5; }
+ 
+  /* ============================================================
+     MESIN 2 — FLIP 3D
+     ============================================================ */
+  .card-inner{
+    position:relative; width:100%; height:100%;
+    transform-style:preserve-3d;              /* anak-anaknya hidup di ruang 3D */
+    transition:transform .6s cubic-bezier(.4,.2,.2,1);
+  }
+  .card-inner.flipped{ transform:rotateY(180deg); }  /* dibalik oleh JS saat diklik */
+ 
+  .card-face{
+    position:absolute; inset:0; border-radius:12px; overflow:hidden;
+    backface-visibility:hidden;               /* sisi yg membelakangi = tak terlihat */
+    -webkit-backface-visibility:hidden;
+    border:2px solid var(--neon);
+  }
+  /* MESIN 4 — VISUAL: glow neon hanya pada kartu aktif */
+  .card.is-active .card-face{
+    box-shadow:0 0 22px rgba(0,255,0,.55), inset 0 0 22px rgba(0,255,0,.12);
+  }
+ 
+  /* --- SISI DEPAN: thumbnail gambar --- */
+  .card-front{ background:#050805; }
+  .card-front img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .card-front .badge{
+    position:absolute; top:10px; left:10px; background:rgba(0,0,0,.8);
+    border:1px solid var(--cyan); color:var(--cyan); font-size:11px; padding:2px 8px;
+  }
+  .card-front .hint{
+    position:absolute; bottom:0; left:0; right:0; text-align:center;
+    background:linear-gradient(transparent, rgba(0,0,0,.9)); color:var(--neon);
+    font-size:11px; padding:14px 0 8px;
+  }
+ 
+  /* --- SISI BELAKANG: terminal gelap --- */
+  .card-back{
+    transform:rotateY(180deg);                /* dipasang terbalik sejak awal */
+    background:#050805; color:var(--neon); padding:20px;
+    display:flex; flex-direction:column; text-align:left;
+  }
+  .card-back h3{ color:var(--cyan); font-size:18px; margin:6px 0 10px; }
+  .card-back .desc{ font-size:13px; line-height:1.5; color:#4ade80; flex:1; overflow:auto; }
+  .card-back .tech{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .card-back .tech span{
+    border:1px solid #14532d; color:var(--cyan); font-size:11px; padding:2px 8px; border-radius:4px;
+  }
+  .card-back a{ color:var(--cyan); margin-top:12px; font-size:13px; }
+  .card-back a:hover{ text-shadow:0 0 8px var(--cyan); }
+ 
+  /* tombol panah navigasi */
+  .nav-btn{
+    background:#0a0a0a; border:1px solid var(--neon); color:var(--neon);
+    padding:6px 16px; cursor:pointer; transition:.2s;
+  }
+  .nav-btn:hover{ background:var(--neon); color:#000; box-shadow:0 0 14px rgba(0,255,0,.6); }
+</style>
+</head>
+<body class="text-green-400 min-h-screen p-6">
+  <div id="boot">
+    <div id="boot-screen"></div>
+    <span id="boot-cursor"></span>
+    <div id="boot-hint">// press any key or click to skip</div>
+  </div>
+  <div class="max-w-3xl mx-auto space-y-8 relative" style="z-index:2">
+
+    <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out bg-black/80 backdrop-blur-md border-b border-green-500/30">
+    <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-3 items-center h-14 px-4 ">
+      <a href="#top" data-nav class="justify-self-start text-cyan-400 font-bold tracking-widest">&lt;ASYAM&gt;</a>
+
+      <div class="hidden md:flex justify-self-center gap-8 text-sm">
+        <a href="#bio" data-nav class="nav-link">BIO</a>
+        <a href="#skills" data-nav class="nav-link">SKILLS</a>
+        <a href="#projects" data-nav class="nav-link">PROJECTS</a>
+        <a href="#contacts" data-nav class="nav-link">CONTACTS</a>
+        <a href="#achievements" data-nav class="nav-link">ACHIEVEMENTS</a>
+        <a href="#certifications" data-nav class="nav-link">CERTIFICATIONS</a>
+
+      </div>
+      <div class="justify-self-end flex items-center gap-3">
+        <a href="#contacts" data-nav class="hidden sm:inline-block border border-green-400 px-4 py-1 text-sm">[ LETS KNOW EACH OTHER :V ]</a>
+        <button id="hamburger" class="md:hidden text-green-400 text-2xl">≡</button>
+      </div>
+    </div>
+    </nav>
+  
+    <header class="border-b border-green-800 pb-2">
+      <span class="text-green-600">syamss@portfolio</span>:<span class="text-cyan-400">~</span>$
+      <span class="cursor">cat profile.json</span>
+    </header>
+
+    <section id="bio">
+      <h2 class="text-cyan-400 mb-2">## BIO</h2>
+      <div id="bio-output"></div>
+    </section>
+
+    <section id="skills">
+      <h2 class="text-cyan-400 mb-2">## SKILLS</h2>
+      <div id="skills-output"></div>
+    </section>
+
+    <section id="projects">
+      <h2 class="text-cyan-400 mb-2">## PROJECTS</h2>
+      <div class="carousel" id="carousel"></div>
+      <div class="flex justify-center gap-4 mt-2">
+        <button class="nav-btn" id="prev">[ &lt; prev ]</button>
+        <button class="nav-btn" id="next">[ next &gt; ]</button>
+      </div>
+    </section>
+
+    <section id="contacts">
+      <h2 class="text-cyan-400 text-xl mb-3">## CONTACTS</h2>
+      <div id="contacts-output" class="flex flex-wrap gap-3"></div>
+    </section>
+
+    <section id="achievements">
+      <h2 class="text-cyan-400 text-xl mb-3">## ACHIEVEMENTS</h2>
+      <div id="achievements-output" class="space-y-3"></div>
+    </section>
+
+    <section id="certifications">
+      <h2 class="text-cyan-400 text-xl mb-3">## CERTIFICATIONS</h2>
+      <div id="certifications-output" class="grid sm:grid-cols-2 gap-3"></div>
+    </section>
+  </div>
+
+  
+
+  <!-- ============ MASCOT ============ -->
+  <div id="mascot" role="img" aria-label="mascot">
+    <div id="bubble"></div>
+    <img id="sp-lari" class="active" src="asset/Karakter berlari.png" alt="lari">
+    <img id="sp-duduk" src="asset/Karakter duduk.png" alt="duduk">
+  </div>
+
+<script>
+// ============================================================
+//  BOOT SEQUENCE
+// ============================================================
+ 
+// 1) URUTAN TEKS — ubah sesukamu. Objek {text, speed} agar kecepatan bisa beda per baris.
+const BOOT_LINES = [
+  { text:"> INITIALIZING NEURAL LINK...",        speed:26 },
+  { text:"> DECRYPTING ASSETS...",               speed:20 },
+  { text:"> ESTABLISHING SECURE CONNECTION...",  speed:24 },
+  { text:"> LOADING CYBERNETIC INTERFACE...",    speed:22 },
+  { text:"> SYSTEM READY... ACCESS GRANTED.",    speed:34 },  // baris terakhir, agak lambat utk dramatis
+];
+ 
+// 2) Helper: ubah setTimeout jadi Promise -> bisa di-'await'
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+ 
+// 3) Ketik satu baris huruf demi huruf, dgn jeda acak (variasi kecepatan)
+async function typeInto(span, text, speed){
+  for(const ch of text){
+    span.textContent += ch;
+    await sleep(speed + Math.random() * speed);  // base + jitter
+  }
+}
+ 
+// 4) Jalankan seluruh urutan boot
+async function runBoot(){
+  const screen = document.getElementById("boot-screen");
+  const cursor = document.getElementById("boot-cursor");
+ 
+  for(let i = 0; i < BOOT_LINES.length; i++){
+    const { text, speed } = BOOT_LINES[i];
+    const isLast = (i === BOOT_LINES.length - 1);
+ 
+    // buat baris baru, pindahkan kursor ke ujungnya
+    const line = document.createElement("div");
+    line.className = "boot-line" + (isLast ? " granted" : "");
+    const span = document.createElement("span");
+    line.appendChild(span);
+    line.appendChild(cursor);          // kursor "loncat" ke baris aktif
+    screen.appendChild(line);
+ 
+    await typeInto(span, text, speed);
+ 
+    if(!isLast){
+      const ok = document.createElement("span");
+      ok.className = "ok"; ok.textContent = "   [ OK ]";
+      line.insertBefore(ok, cursor);   // tempel [ OK ] sebelum kursor
+      await sleep(200);                // jeda antar baris
+    }
+  }
+ 
+  // 5) jeda dramatis, lalu fade-out & hapus dari DOM
+  await sleep(1300);
+  fadeOut();
+}
+ 
+// 6) Fade-out: pasang class .hide (CSS transisi opacity), hapus stlh selesai
+function removeBoot(){
+  const boot = document.getElementById("boot");
+  if(boot) boot.remove();
+}
+function fadeOut(){
+  const boot = document.getElementById("boot");
+  if(!boot) return;
+  boot.classList.add("hide");
+  boot.addEventListener("transitionend", removeBoot, { once:true });
+}
+ 
+// ============================================================
+//  KONTROL — reduced-motion, skip, & failsafe
+// ============================================================
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ 
+function startBoot(){
+  if(reduceMotion){ removeBoot(); return; }   // hormati preferensi aksesibilitas
+  runBoot().catch(removeBoot);                // kalau error, jangan biarkan layar tersangkut
+  // skip manual
+  const skip = () => fadeOut();
+  document.addEventListener("keydown", skip, { once:true });
+  document.getElementById("boot").addEventListener("click", skip, { once:true });
+  // failsafe: apa pun yg terjadi, overlay hilang maks 12 detik
+  setTimeout(removeBoot, 12000);
+}
+ 
+document.addEventListener("DOMContentLoaded", startBoot);
+
+function onScroll(){
+    const y = window.scrollY;
+    const delta = y - lastScrollY;
+
+    if (Math.abs(delta) > 6){
+        if (y < 80) {
+            showNavbar();
+        } else if (delta > 0) {
+            hideNavbar();
+        } else {
+            showNavbar();
+        }
+        lastScrollY = y;
+    }
+    ticking = false;
+}
+window.addEventListener("scroll", () =>{
+  if (!ticking){ requestAnimationFrame(onScroll); ticking = true; }
+});
+
+function showNavbar(){
+  const nav = document.getElementById("navbar");
+  if(nav) nav.classList.remove("-translate-y-full");
+}
+function hideNavbar(){
+  const nav = document.getElementById("navbar");
+  if(nav) nav.classList.add("-translate-y-full");
+}
+
+/* ========================================================
+   BAGIAN 1 — PORTFOLIO (ambil data dari API)
+   ======================================================== */
+const API = location.port === "8000" ? "" : "http://127.0.0.1:8000";
+
+function esc(s){ if(s==null) return ""; return String(s)
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+async function apiGet(p){ const r=await fetch(API+p); if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }
+
+async function renderBio(){
+  const el=document.getElementById("bio-output");
+  el.innerHTML=`<span class="text-green-600">// loading...</span>`;
+  try{ const b=await apiGet("/api/bio");
+    el.innerHTML=`<p><span class="text-cyan-400">name:</span> ${esc(b.name)}</p>
+      <p><span class="text-cyan-400">role:</span> ${esc(b.role)}</p>
+      <p class="text-green-500">${esc(b.tagline)}</p>
+      <p class="mt-2">${esc(b.description)}</p>`;
+  }catch(e){ el.innerHTML=`<span class="text-yellow-500">// bio unavailable</span>`; }
+}
+
+async function renderSkills(){
+  const el = document.getElementById("skills-output");
+
+  const titleEl = el.previousElementSibling;
+  if(titleEl && titleEl.tagName === 'H2'){
+    titleEl.style.display = 'none';
+  }
+
+  el.innerHTML = `<span class="text-green-600">// scanning...</span>`;
+  try{
+    const sk = await apiGet("/api/skills");
+    if(sk.length === 0){
+      el.innerHTML = `<span class="text-yellow-500">// no skills registered</span>`;
+      return;
+    }
+
+    const countStr = sk.length.toString().padStart(2, '0');
+    const headerHTML = `
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-2 h-2 bg-screen-500"></div>
+        <h2 class="text-cyan-400 text-sm font-bold tracking-wides">DAFTAR SKILL / ${countStr}</h2>
+        <div class="h-1[1px] bg-green-900/50 flex-1 ml-4"></div>
+      </div>
+    `;
+    const skillsCards = sk.map(s => {
+      return `
+        <div class="border border-green-900/60 bg-[#050805] p-5 rounded-md hover:border-green-500/8 transition-colors flec flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-start">
+              <span class="text-cyan-400 font-bold text-sm tracking0wide">[${esc(s.category)}]</span>
+              <span class="text-green-500 font-bold text-sm">${s.level}%</span>
+            </div>
+            <h3 class="text-green-500 text-sm mt-3">${esc(s.name)}</h3>
+          </div>
+          <div class="mt-8 w-full h-2.5 relative border border-green-900/50 bg-[#050805]">
+            <div class="absolute top-0 left-0 h-full bg-green-500" style="width: ${s.level}%;"></div>
+            <div class="absolute inset-0 pointer-events-none" style="background: repeating-linear-gradient(90deg, transparent, transparent 2px, #050805 2px, #050805 4px);"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    el.innerHTML = `
+      ${headerHTML}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${skillsCards}
+      </div>
+    `;
+  } catch(e) {
+    el.innerHTML = `<span class="text-red-500">// ERROR: connection failed</span>`;
+  }
+}
+
+// DIPINDAHKAN KELUAR AGAR BISA DIAKSES GLOBAL
+function cardHTML(item) {
+    return `
+        <div class="card" onclick="this.querySelector('.card-inner').classList.toggle('flipped')">
+            <div class="card-inner">
+                
+                <!-- SISI DEPAN -->
+                <div class="card-face card-front">
+                    <span class="badge">[ PROJECT ]</span>
+                    ${item.image_url ? `<img src="${item.image_url}" alt="${item.title}">` : '<div class="flex items-center justify-center h-full text-xs text-green-700">// no image</div>'}
+                    <div class="hint">// click to flip ➔</div>
+                </div>
+
+                <!-- SISI BELAKANG -->
+                <div class="card-face card-back">
+                    <span style="font-size: 10px; color: var(--cyan);">// DETAILS</span>
+                    <h3>${item.title}</h3>
+                    <p class="desc">${item.description}</p>
+                    <div class="tech">
+                        ${item.tech_stack ? item.tech_stack.split(',').map(t => `<span>${t.trim()}</span>`).join('') : ''}
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        ${item.repo_url ? `<a href="${item.repo_url}" target="_blank" onclick="event.stopPropagation()">[ github ]</a>` : ""}
+                        ${item.demo_url ? `<a href="${item.demo_url}" target="_blank" onclick="event.stopPropagation()">[ demo ]</a>` : ""}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    `;
+}
+
+function initCarousel() {
+    const carousel = document.getElementById("carousel");
+    if (!carousel) return;
+
+    const cards = carousel.querySelectorAll(".card");
+    const updateActiveCard = () => {
+        const containerRect = carousel.getBoundingClientRect();
+        const containerCenter = containerRect.left + containerRect.width / 2;
+
+        let closestCard = null;
+        let minDistance = Infinity;
+
+        cards.forEach(card => {
+            const cardRect = card.getBoundingClientRect();
+            const cardCenter = cardRect.left + cardRect.width / 2;
+            const distance = Math.abs(containerCenter - cardCenter);
+
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestCard = card;
+            }
+        });
+
+        cards.forEach(card => card.classList.remove("is-active"));
+        if (closestCard) {
+            closestCard.classList.add("is-active");
+        }
+    };
+
+    carousel.addEventListener("scroll", updateActiveCard);
+    window.addEventListener("resize", updateActiveCard);
+    updateActiveCard();
+}
+
+async function renderProjects(){
+  const carousel = document.getElementById("carousel");
+  carousel.innerHTML = `<span class ="text-green-600 p-6">// fetching....</span>`;
+  try{
+    const projects = await apiGet("/api/projects");
+    if(projects.length === 0){
+      carousel.innerHTML = `<span class ="text-yellow-500 p-6">// no projects found</span>`;
+      return;
+    }
+    carousel.innerHTML = projects.map(cardHTML).join("");
+    initCarousel();
+  }catch(e){
+    console.error("detail error render: ", e);
+    carousel.innerHTML = `<span class="text-red-500 p-6">// ERROR: connection failed</span>`;
+  }
+}
+
+function scrollCarousel(direction) {
+    const carousel = document.getElementById("carousel");
+    if (!carousel) return;
+    
+    const scrollAmount = 310; // Sesuaikan jarak geser
+    carousel.scrollBy({
+        left: direction === 'next' ? scrollAmount : -scrollAmount,
+        behavior: 'smooth'
+    });
+}
+
+/* ========================================================
+   BAGIAN 2 — MASCOT (state machine)
+   ======================================================== */
+const mascot=document.getElementById("mascot");
+const bubble=document.getElementById("bubble");
+const sprites={ lari:document.getElementById("sp-lari"),
+  duduk:document.getElementById("sp-duduk"), duduk:document.getElementById("sp-duduk") };
+function setPose(name){ for(const k in sprites) sprites[k].classList.toggle("active", k===name); }
+
+const messages={
+  greeting:["// SYSTEM ONLINE\nHalo! Selamat datang 📱","// booting...\nHai, aku pemandu terminal ini!"],
+  hover:["Butuh bantuan? :3","Kamu penasaran ya~","Cek proyek di atas!"],
+  click:["Butuh Bantuan ? :3","01001000 01101001"],
+  duduk:["Masih di sana?","Scroll ke bawah ada proyek loh.","...","zzz... eh! bangun kok."]
+};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+let typingTimer=null, hideTimer=null;
+function say(text, holdMs=3500){
+  clearTimeout(hideTimer); clearInterval(typingTimer);
+  bubble.textContent=""; bubble.classList.add("show"); let i=0;
+  typingTimer=setInterval(()=>{ bubble.textContent=text.slice(0,++i);
+    if(i>=text.length){ clearInterval(typingTimer);
+      hideTimer=setTimeout(()=>bubble.classList.remove("show"), holdMs); } },30);
+}
+
+let shyTimer=null, isShy=false;
+mascot.addEventListener("mouseenter",()=>{ if(isShy) return;
+  mascot.classList.add("excited"); setPose("duduk"); say(pick(messages.hover)); resetIdle(); });
+mascot.addEventListener("mouseleave",()=>{ if(isShy) return;
+  mascot.classList.remove("excited"); setPose("lari"); });
+mascot.addEventListener("click",()=>{ isShy=true; mascot.classList.remove("excited");
+  setPose("duduk"); say(pick(messages.click)); resetIdle();
+  clearTimeout(shyTimer); shyTimer=setTimeout(()=>{ isShy=false; setPose("lari"); },2600); });
+
+let idleTimer=null;
+function resetIdle(){ clearTimeout(idleTimer);
+  idleTimer=setTimeout(()=>{ say(pick(messages.lari)); resetIdle(); },12000); }
+
+/* ========================================================
+   JALANKAN semua saat halaman siap
+   ======================================================== */
+document.addEventListener("DOMContentLoaded",()=>{
+  console.log("Halaman dimuat, mulai menjalankan fungsu render...");
+  renderBio(); renderSkills(); renderProjects(); renderContacts(); renderAchievements(); renderCertifications();
+
+  // MENGHUBUNGKAN TOMBOL PREV & NEXT KE FUNGSI SCROLL
+  document.getElementById("prev").addEventListener("click", () => scrollCarousel('prev'));
+  document.getElementById("next").addEventListener("click", () => scrollCarousel('next'));
+});
+
+window.addEventListener("load",()=>{
+  setTimeout(()=>say(pick(messages.greeting),4500),800); resetIdle();
+});
+
+const bannerBg = document.getElementById("bannerBg");
+const bannerContent = document.getElementById("bannerContent");
+
+let ticking = false;
+
+function onScroll(){
+    const y = window.scrollY;
+    bannerBg.style.transform = `translateY(${y * 0.2}px)`;     // Typo diperbaiki dari transleteY
+    bannerContent.style.transform = `translateY(${y * 0.2}px)`; // Typo diperbaiki dari transleteY
+    bannerContent.style.opacity = Math.max(0,1 - y / 240);
+
+    ticking = false;
+}
+window.addEventListener("scroll", () => {
+    if(!ticking){ requestAnimationFrame(onScroll); ticking = true; }
+});
+async function renderContacts() {
+  const el = document.getElementById("contacts-output");
+  try{
+    const rows = await apiGet("/api/contacts");
+    if(!rows.length){ el.innerHTML  = `<span class ="text-yellow-500">// gk ada contacts</span>`; return; }
+    el.innerHTML = rows.map(c => `
+      <a href="${esc(c.url)}" target="_blank" class="border border-green-700 px-3 py-2 hover:border-cyan-400">
+        [ ${esc(c.platform)}] <span class="text-red-600">${esc(c.handle||"")}</span></a>`).join("");
+  }catch (e){ el.innerHTML = `<span class="text-red-500">// connetion failed</span>`; } 
+}
+async function renderAchievements() {
+  console.log("Fungsi renderAchievements dipanggil!")
+  const el = document.getElementById("achievements-output");
+  try{
+    const rows = await apiGet("/api/achievements");
+    if(!rows.length){ el.innerHTML  = `<span class ="text-yellow-500">// gk ada achievements TT</span>`; return; }
+    el.innerHTML = rows.map(c => `
+      <div class="border-l-2 border-cyan-500 pl-3">
+        <p class="text-cyan-400">★ ${esc(c.title)} <span class="text-green-700 text-sm">// ${esc(c.data_text)}</span></p>
+        <p class="text-sm mt-1">${esc(c.description)}</p>
+      </div>`).join("");
+  }catch (e){ el.innerHTML = `<span class="text-red-500">// connetion failed</span>`; } 
+}
+async function renderCertifications() {
+  const el = document.getElementById("certifications-output");
+  try{
+    const rows = await apiGet("/api/certifications");
+    if(!rows.length){ el.innerHTML  = `<span class ="text-yellow-500">// gk ada certifications wkwk</span>`; return; }
+    el.innerHTML = rows.map(c => `
+      <div class="border border-green-800 p-3 hover:border-green-400">
+        <p class="text-cyan-400">${esc(c.title)}</p>
+        <p class="text-green-600 text-sm">${esc(c.issuer)} // ${esc(c.data_text)}</p>
+        ${c.url ? `<a href="${esc(c.url)}" target="_blank" class="text-cyan-500 hover:underline text-sm">[ verify > ]</a>` : ""}
+      </div>`).join("");
+  }catch (e){ el.innerHTML = `<span class="text-red-500">// connetion failed</span>`; } 
+}
+
+const spySections = ["bio","skills","projects","contacts","achievements","certifications"]
+  .map(id => document.getElementById(id)).filter(Boolean);
+
+
+</script>
+</body>
+</html>

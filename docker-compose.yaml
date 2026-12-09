@@ -1,0 +1,8 @@
+services:
+  portofolio:
+    build: . 
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/database:/app/backend/database
+    restart: unless-stopped
